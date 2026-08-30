@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Smart Homework Reminder Watch — Interactive 3D Engineering Model</title>
+<style>
+:root{--cy:#6fc0ff;--panel:rgba(9,17,28,.84);--line:rgba(140,190,235,.18)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{overflow:hidden;background:linear-gradient(160deg,#f3f5f8,#e0e6ee 55%,#d2dae4);font-family:"Segoe UI",Inter,Roboto,Arial,sans-serif;color:#eaf5ff}
+canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+.card{background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 18px 48px rgba(10,20,35,.28)}
+.brand{position:absolute;top:16px;left:16px;border-radius:14px;padding:12px 16px;font-size:10px;letter-spacing:.22em;font-weight:700;color:#8fb8dc}
+.brand b{display:block;font-size:16px;letter-spacing:.06em;color:#fff;margin-top:4px}
+.brand i{font-style:normal;color:var(--cy)}
+#info{position:absolute;left:50%;top:16px;transform:translateX(-50%);max-width:400px;text-align:center;padding:11px 18px;border-radius:12px;background:rgba(8,20,34,.92);border:1px solid #36749d;color:#dff5ff;font-size:12.5px;line-height:1.5;opacity:0;transition:.25s;pointer-events:none}
+#info.show{opacity:1}
+#info b{color:#8fd0ff;font-size:13px;letter-spacing:.06em}
+.readout{position:absolute;right:16px;top:16px;width:256px;border-radius:14px;padding:14px;font-size:12px;line-height:1.5}
+.readout strong{display:block;font-size:15px;color:#fff;letter-spacing:.05em;margin-bottom:8px}
+.readout .row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,.07);padding:4px 0}
+.readout .row:last-child{border-bottom:none}
+.readout span{color:#9db6cc}
+.readout em{font-style:normal;font-weight:700;color:#7cc4ff;text-align:right}
+.panel{position:absolute;left:16px;bottom:16px;width:252px;border-radius:14px;padding:13px;pointer-events:auto}
+.title{color:#85c8ff;font-size:10px;letter-spacing:.18em;font-weight:800;margin:2px 3px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+button{font:700 11px "Segoe UI",Arial;color:#dff2ff;background:#142536;border:1px solid #2b526d;border-radius:8px;padding:9px 4px;cursor:pointer;transition:.18s}
+button:hover{background:#1b3a55;border-color:#4d92c4}
+button.active{background:#176394;border-color:#71caff;color:#fff;box-shadow:0 0 12px rgba(80,170,255,.35) inset}
+button.alert{border-color:#8f3a46;color:#ffc1c9}
+button.alert.active{background:#7e2230;border-color:#ff7b88;color:#fff}
+.app{position:absolute;right:16px;bottom:16px;width:264px;border-radius:16px;padding:14px;pointer-events:auto}
+.app h3{font-size:14px;margin:0 0 10px;color:#fff;letter-spacing:.03em}
+.app h3 span{color:var(--cy)}
+.app label{display:block;font-size:9px;color:#8fb4ce;letter-spacing:.14em;font-weight:700;margin:8px 0 3px}
+.app input,.app select{width:100%;background:#091522;border:1px solid #294c65;border-radius:7px;color:#e8f6ff;padding:8px;font-size:12px;outline:none}
+.app input:focus,.app select:focus{border-color:#5aa9dd}
+.app .save{width:100%;margin-top:12px;background:#146aa0;border-color:#4cabdd;padding:10px}
+.hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);border-radius:99px;padding:9px 16px;font-size:11px;color:#b8d5e9;white-space:nowrap}
+@media(max-width:860px){.readout,.hint{display:none}.app{width:212px;right:10px;bottom:10px}.panel{left:10px;bottom:10px;width:200px}.brand{top:10px;left:10px}}
+</style>
+</head>
+<body>
+<div id="ui">
+  <div class="brand card">STEM HARDWARE LAB<b>SMART HOMEWORK <i>REMINDER</i> WATCH</b></div>
+  <div id="info"></div>
+  <section class="readout card">
+    <strong>WATCH SYSTEM</strong>
+    <div class="row"><span>Wi-Fi link</span><em id="wifiStat">CONNECTED</em></div>
+    <div class="row"><span>RTC backup</span><em>DS3231 · ONLINE</em></div>
+    <div class="row"><span>Battery</span><em id="battStat">85%</em></div>
+    <div class="row"><span>Silent mode</span><em id="silentStat">OFF</em></div>
+    <div class="row"><span>Haptic LRA</span><em id="hapticStat">READY</em></div>
+    <div class="row"><span>Next deadline</span><em id="taskStat">Maths Homework</em></div>
+    <div class="row"><span>Due</span><em id="dueStat">Tomorrow · 06:00 PM</em></div>
+  </section>
+  <section class="panel card">
+    <div class="title">ENGINEERING VIEWS</div>
+    <div class="grid">
+      <button id="bFront">FRONT</button><button id="bIso" class="active">ISO 3/4</button>
+      <button id="bSide">SIDE</button><button id="bRear">REAR</button>
+      <button id="bExplode">EXPLODE</button><button id="bXray">X-RAY</button>
+      <button id="bSpin" style="grid-column:1/3">360° TURNTABLE SPIN</button>
+    </div>
+    <div class="title" style="margin-top:12px">REMINDER FEATURES</div>
+    <div class="grid">
+      <button id="bAlert" class="alert">⚠ ALERT</button><button id="bDone">✓ DONE</button>
+      <button id="bSilent">SILENT</button><button id="bSync">WI-FI SYNC</button>
+      <button id="bLow">LOW BATT</button><button id="bReset">RESET</button>
+    </div>
+  </section>
+  <section class="app card">
+    <h3>Homework <span>Companion</span></h3>
+    <label>TASK NAME</label><input id="fTask" value="Maths Homework"/>
+    <label>DUE DATE</label>
+    <select id="fDue"><option>Today</option><option selected>Tomorrow</option><option>Friday</option><option>Monday</option></select>
+    <label>REMINDER TIME</label><input id="fTime" type="time" value="18:00"/>
+    <label>PRIORITY</label>
+    <select id="fPri"><option selected>HIGH</option><option>MEDIUM</option><option>LOW</option></select>
+    <button class="save" id="fSave">SAVE &amp; WI-FI SYNC</button>
+  </section>
+  <div class="hint card">Drag to rotate · Scroll to zoom · Click any component for specs · Screen, side keys &amp; slider are interactive</div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $=id=>document.getElementById(id);
+
+/* ============ RENDERER / SCENE / CAMERA ============ */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0xe3e8ee,18,44);
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;
+
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);
+camera.position.set(5.8,3.0,10.2);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.06;
+controls.target.set(0,-.1,0);controls.minDistance=5.5;controls.maxDistance=24;
+
+/* ============ LIGHTS & FLOOR ============ */
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b7784,1.1));
+const key=new THREE.DirectionalLight(0xffffff,2.6);
+key.position.set(5,9,7);key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{near:1,far:40,left:-8,right:8,top:8,bottom:-8});
+key.shadow.bias=-0.0004;key.shadow.radius=6;scene.add(key);
+const fill=new THREE.DirectionalLight(0xbfd9ff,.8);fill.position.set(-7,3,5);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffffff,1.1);rim.position.set(-2,6,-9);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.ShadowMaterial({opacity:.16}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-4.4;floor.receiveShadow=true;scene.add(floor);
+
+/* ============ STATE ============ */
+const state={
+  online:true,silent:false,battery:85,alerting:false,alertT:0,
+  syncing:false,syncP:0,vib:0,flash:0,taskIdx:0,
+  tasks:[
+    {name:'Maths Homework',due:'Tomorrow',time:'06:00 PM',pri:'HIGH',done:false},
+    {name:'Science Lab Report',due:'Friday',time:'09:00 AM',pri:'MEDIUM',done:false},
+    {name:'English Essay Draft',due:'Monday',time:'04:30 PM',pri:'LOW',done:false}
+  ]
+};
+
+/* ============ SCREEN (Canvas UI) ============ */
+const sc=document.createElement('canvas');sc.width=sc.height=512;
+const sx=sc.getContext('2d');
+const screenTex=new THREE.CanvasTexture(sc);
+screenTex.colorSpace=THREE.SRGBColorSpace;screenTex.anisotropy=4;
+
+function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);sx.beginPath();sx.moveTo(x+r,y);
+sx.arcTo(x+w,y,x+w,y+h,r);sx.arcTo(x+w,y+h,x,y+h,r);sx.arcTo(x,y+h,x,y,r);sx.arcTo(x,y,x+w,y,r);sx.closePath();}
+function iconWifi(x,y,col,on){
+  sx.strokeStyle=col;sx.lineWidth=5;sx.lineCap='round';
+  [9,17,25].forEach(r=>{sx.beginPath();sx.arc(x,y+9,r,Math.PI*1.25,Math.PI*1.75);sx.stroke();});
+  sx.fillStyle=col;sx.beginPath();sx.arc(x,y+9,3.5,0,7);sx.fill();
+  if(!on){sx.strokeStyle='#ff6b7d';sx.lineWidth=5;sx.beginPath();sx.moveTo(x-20,y-16);sx.lineTo(x+20,y+22);sx.stroke();}
+}
+function iconBatt(x,y,lvl,col){
+  sx.strokeStyle=col;sx.lineWidth=3;rr(x,y,50,24,5);sx.stroke();
+  sx.fillStyle=col;rr(x+52,y+7,6,10,2);sx.fill();
+  rr(x+4,y+4,Math.max(42*lvl,5),16,3);sx.fill();
+}
+function iconBook(x,y,s,col){
+  sx.strokeStyle=col;sx.lineWidth=3;sx.lineJoin='round';
+  sx.beginPath();
+  sx.moveTo(x,y-s*.62);
+  sx.quadraticCurveTo(x-s*.95,y-s*.95,x-s,y-s*.5);
+  sx.lineTo(x-s,y+s*.5);sx.quadraticCurveTo(x-s*.9,y+s*.15,x,y+s*.55);
+  sx.quadraticCurveTo(x+s*.9,y+s*.15,x+s,y+s*.5);
+  sx.lineTo(x+s,y-s*.5);sx.quadraticCurveTo(x+s*.95,y-s*.95,x,y-s*.62);
+  sx.closePath();sx.globalAlpha=.25;sx.fillStyle=col;sx.fill();sx.globalAlpha=1;sx.stroke();
+  sx.beginPath();sx.moveTo(x,y-s*.62);sx.lineTo(x,y+s*.55);sx.stroke();
+}
+function iconBell(x,y,k,col){
+  sx.fillStyle=col;sx.beginPath();
+  sx.moveTo(x-15*k,y+13*k);sx.quadraticCurveTo(x-15*k,y-9*k,x,y-16*k);
+  sx.quadraticCurveTo(x+15*k,y-9*k,x+15*k,y+13*k);
+  sx.quadraticCurveTo(x+19*k,y+17*k,x+13*k,y+17*k);sx.lineTo(x-13*k,y+17*k);
+  sx.quadraticCurveTo(x-19*k,y+17*k,x-15*k,y+13*k);sx.closePath();sx.fill();
+  sx.beginPath();sx.arc(x,y+22*k,4*k,0,7);sx.fill();
+}
+function iconMoon(x,y,r,col){
+  sx.fillStyle=col;sx.beginPath();sx.arc(x,y,r,Math.PI*.5,Math.PI*1.5);
+  sx.arc(x+r*.65,y,r*.72,Math.PI*1.45,Math.PI*.55,true);sx.closePath();sx.fill();
+}
+function iconCheck(x,y,r,w,col){
+  sx.strokeStyle=col;sx.lineWidth=w;sx.lineCap='round';sx.lineJoin='round';
+  sx.beginPath();sx.moveTo(x-r*.55,y);sx.lineTo(x-r*.1,y+r*.45);sx.lineTo(x+r*.6,y-r*.4);sx.stroke();
+}
+function bgHome(){
+  const g=sx.createLinearGradient(0,0,512,512);
+  g.addColorStop(0,'#0d1c30');g.addColorStop(.55,'#071220');g.addColorStop(1,'#040a12');
+  sx.fillStyle=g;rr(0,0,512,512,6);sx.fill();
+  sx.fillStyle='rgba(120,180,255,.05)';rr(0,0,512,130,6);sx.fill();
+}
+function statusbar(){
+  iconWifi(54,50,'#bfe3ff',state.online);
+  if(!state.online){sx.fillStyle='#5f7d9c';sx.font='700 12px Arial';sx.textAlign='center';sx.fillText('RTC',54,96);sx.textAlign='left';}
+  const d=new Date();let h=d.getHours()%12||12;
+  const mi=String(d.getMinutes()).padStart(2,'0'),ap=d.getHours()>=12?'PM':'AM',ts=h+':'+mi;
+  sx.font='700 42px Arial';sx.fillStyle='#f2f7fc';sx.textAlign='center';sx.fillText(ts,244,64);
+  const w=sx.measureText(ts).width;
+  sx.font='700 18px Arial';sx.fillStyle='#9fc4e4';sx.textAlign='left';sx.fillText(ap,244+w/2+8,62);
+  iconBatt(410,36,state.battery/100,state.battery<=15?(Math.sin(performance.now()/180)>0?'#ff5969':'#7a2530'):'#57d97d');
+  if(state.silent)iconMoon(378,50,10,'#8fc6f2');
+}
+function titleRow(){
+  iconBook(64,124,26,'#7cc4ff');
+  sx.fillStyle='#7cc4ff';sx.font='800 27px Arial';sx.letterSpacing='2px';
+  sx.fillText('HOMEWORK REMINDER',100,133);sx.letterSpacing='0px';
+}
+function cardRow(){
+  const tk=state.tasks[state.taskIdx];
+  rr(36,152,440,186,18);sx.fillStyle='rgba(14,32,56,.92)';sx.fill();
+  sx.strokeStyle='rgba(96,156,220,.45)';sx.lineWidth=2;sx.stroke();
+  iconBook(88,252,32,'#ff5969');
+  const pc=tk.pri==='HIGH'?'#ff5969':tk.pri==='MEDIUM'?'#ffb340':'#4da3ff';
+  rr(320,170,132,32,16);sx.fillStyle=pc;sx.fill();
+  sx.fillStyle='#0b1622';sx.font='800 17px Arial';sx.textAlign='center';sx.fillText(tk.pri,386,192);sx.textAlign='left';
+  sx.fillStyle='#ffffff';sx.font='700 30px Arial';sx.fillText(tk.name,138,224);
+  sx.font='600 27px Arial';
+  if(tk.done){
+    sx.fillStyle='#41d97e';sx.fillText('✓ Completed',138,268);
+  }else{
+    sx.fillStyle='#cfe3f6';sx.fillText('Due:',138,268);
+    sx.fillStyle='#ffd54a';sx.fillText(tk.due,205,268);
+  }
+  sx.fillStyle='#cfe3f6';sx.fillText('Time:',138,310);
+  sx.fillStyle='#59b1ff';sx.fillText(tk.time,212,310);
+}
+function btnRow(){
+  rr(36,352,440,84,18);sx.fillStyle='rgba(20,50,82,.95)';sx.fill();
+  sx.strokeStyle='rgba(110,170,230,.5)';sx.lineWidth=2;sx.stroke();
+  iconBell(80,390,1.15,'#9fd4ff');
+  sx.fillStyle='#9fd4ff';sx.font='800 30px Arial';sx.fillText('Tap to View',116,404);
+  sx.fillStyle='#3d5f86';sx.font='600 15px Arial';sx.textAlign='center';
+  sx.fillText('ESP32-S3  •  RTC DS3231  •  WI-FI SYNC  •  7-DAY BATTERY',256,470);sx.textAlign='left';
+}
+function drawAlert(t){
+  sx.fillStyle='#160509';rr(0,0,512,512,6);sx.fill();
+  const pul=.5+.5*Math.sin(t*9);
+  sx.strokeStyle='rgba(255,70,95,'+(0.35+0.55*pul)+')';sx.lineWidth=10;rr(8,8,496,496,28);sx.stroke();
+  iconBell(256,112,2.6,'#ff5969');
+  sx.textAlign='center';
+  sx.fillStyle='#ff6b7d';sx.font='800 38px Arial';sx.letterSpacing='4px';sx.fillText('DEADLINE ALERT',256,218);sx.letterSpacing='0px';
+  const tk=state.tasks[state.taskIdx];
+  sx.fillStyle='#ffffff';sx.font='700 32px Arial';sx.fillText(tk.name,256,282);
+  sx.fillStyle='#ffd54a';sx.font='800 28px Arial';sx.fillText('DUE '+tk.time+'  •  '+tk.due.toUpperCase(),256,328);
+  sx.fillStyle=state.silent?'#41d97e':'#8fa8c0';sx.font='600 20px Arial';
+  sx.fillText(state.silent?'SILENT MODE — VIBRATION ONLY':'PRESS SIDE KEY TO DISMISS',256,384);
+  sx.textAlign='left';
+}
+function drawSync(){
+  bgHome();statusbar();
+  sx.textAlign='center';
+  iconWifi(256,160,'#7cc4ff',true);
+  sx.fillStyle='#7cc4ff';sx.font='800 34px Arial';sx.letterSpacing='3px';sx.fillText('WI-FI SYNC',256,240);sx.letterSpacing='0px';
+  rr(96,268,320,14,7);sx.fillStyle='rgba(255,255,255,.1)';sx.fill();
+  rr(96,268,Math.max(320*state.syncP,6),14,7);sx.fillStyle='#57b8ff';sx.fill();
+  sx.fillStyle='#9db8d4';sx.font='600 20px Arial';sx.fillText('Syncing homework with class server…',256,322);
+  sx.fillStyle='#45608a';sx.font='600 15px Arial';sx.fillText('2.4 GHz  •  encrypted  •  ESP32-S3',256,356);
+  sx.textAlign='left';
+}
+function drawDone(){
+  const g=sx.createLinearGradient(0,0,512,512);
+  g.addColorStop(0,'#0a2417');g.addColorStop(1,'#04140c');
+  sx.fillStyle=g;rr(0,0,512,512,6);sx.fill();
+  sx.strokeStyle='rgba(65,217,126,.9)';sx.lineWidth=6;
+  sx.beginPath();sx.arc(256,168,72,0,7);sx.stroke();
+  iconCheck(256,170,52,12,'#41d97e');
+  sx.textAlign='center';
+  sx.fillStyle='#ffffff';sx.font='800 36px Arial';sx.letterSpacing='3px';sx.fillText('TASK COMPLETE',256,300);sx.letterSpacing='0px';
+  sx.fillStyle='#7cc4ff';sx.font='600 21px Arial';sx.fillText('Homework logged • reminder streak +1',256,346);
+  sx.fillStyle='#8fa8c0';sx.font='600 19px Arial';sx.fillText('All caught up — nice work!',256,384);
+  sx.textAlign='left';
+}
+function drawScreen(){
+  const t=performance.now()/1000;
+  if(state.syncing)drawSync();
+  else if(state.alerting)drawAlert(t);
+  else if(state.tasks.every(k=>k.done))drawDone();
+  else{bgHome();statusbar();titleRow();cardRow();btnRow();}
+  screenTex.needsUpdate=true;
+}
+
+/* ============ MATERIALS ============ */
+const M={
+  abs:new THREE.MeshStandardMaterial({color:0x171a1e,roughness:.42,metalness:.08}),
+  absDark:new THREE.MeshStandardMaterial({color:0x0c0e11,roughness:.5,metalness:.1}),
+  gloss:new THREE.MeshPhysicalMaterial({color:0x08090c,roughness:.2,metalness:.2,clearcoat:1,clearcoatRoughness:.15}),
+  rubber:new THREE.MeshStandardMaterial({color:0x0e0f11,roughness:.85,metalness:0}),
+  metal:new THREE.MeshStandardMaterial({color:0xb8bfc6,roughness:.28,metalness:.95}),
+  steel:new THREE.MeshStandardMaterial({color:0x3a4046,roughness:.35,metalness:.9}),
+  gold:new THREE.MeshStandardMaterial({color:0xd7ad56,roughness:.3,metalness:1}),
+  pcb:new THREE.MeshStandardMaterial({color:0x0d4a3a,roughness:.5,metalness:.2}),
+  black:new THREE.MeshStandardMaterial({color:0x030405,roughness:.35,metalness:.2}),
+  lens:new THREE.MeshPhysicalMaterial({color:0x05070d,roughness:.05,metalness:.1,clearcoat:1}),
+  glass:new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.04,metalness:0,transmission:.92,thickness:.12,ior:1.5,clearcoat:1}),
+  screen:new THREE.MeshBasicMaterial({map:screenTex,toneMapped:false}),
+  ledRed:new THREE.MeshStandardMaterial({color:0x30060a,emissive:0xff2233,emissiveIntensity:.6}),
+  ledBlue:new THREE.MeshStandardMaterial({color:0x0a1a30,emissive:0x33aaff,emissiveIntensity:1.4}),
+  redpl:new THREE.MeshStandardMaterial({color:0xc22a35,roughness:.4,metalness:.1}),
+  batt:new THREE.MeshStandardMaterial({color:0xb9bec4,roughness:.45,metalness:.6}),
+  copper:new THREE.MeshStandardMaterial({color:0xb06a3a,roughness:.4,metalness:.9})
+};
+
+/* ============ BUILD HELPERS ============ */
+const watch=new THREE.Group();watch.rotation.set(.06,-.42,0);scene.add(watch);
+const parts=[],internalParts=[],shellList=[];
+const ghost=new THREE.MeshBasicMaterial({color:0x7fb0d8,transparent:true,opacity:.13,depthWrite:false});
+function reg(obj,name,desc,exp,opt={}){
+  obj.userData.info={name,desc};
+  obj.userData.base=obj.position.clone();
+  obj.userData.exp=new THREE.Vector3(...exp);
+  parts.push(obj);
+  if(opt.internal)internalParts.push(obj);
+  if(opt.shell)obj.traverse(o=>{if(o.isMesh&&o.material!==M.screen&&o.material!==M.glass){o.userData.solidMat=o.material;shellList.push(o);}});
+  watch.add(obj);return obj;
+}
+function rshape(w,h,r,cls){
+  const s=new(cls||THREE.Shape)(),x=-w/2,y=-h/2;
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
+  s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);
+  s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;
+}
+function mesh(g,m,p=[0,0,0],rx=0,ry=0,rz=0){
+  const o=new THREE.Mesh(g,m);o.position.set(...p);o.rotation.set(rx,ry,rz);return o;
+}
+
+/* ============ CASE CHASSIS ============ */
+const chGroup=new THREE.Group();
+const chShape=rshape(3.3,4.0,.82);
+chShape.holes.push(rshape(2.94,3.04,.62,THREE.Path));
+const chassis=mesh(new THREE.ExtrudeGeometry(chShape,{depth:.9,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:3,curveSegments:14}),M.abs);
+chassis.geometry.center();chGroup.add(chassis);
+const lugT=mesh(new RoundedBoxGeometry(1.9,.62,.6,2,.18),M.abs,[0,2.02,.05]);
+const lugB=lugT.clone();lugB.position.y=-2.02;
+chGroup.add(lugT,lugB);
+reg(chGroup,'Case Chassis','Glass-fibre reinforced ABS monocoque — houses display, PCB & 400 mAh cell',[0,0,-1.2],{shell:true});
+
+/* ============ DISPLAY ASSEMBLY ============ */
+const disp=new THREE.Group();
+const bezShape=rshape(3.08,3.18,.72);
+bezShape.holes.push(rshape(2.62,2.72,.5,THREE.Path));
+const bezel=mesh(new THREE.ExtrudeGeometry(bezShape,{depth:.14,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:2,curveSegments:14}),M.gloss,[0,0,.49]);
+bezel.geometry.center();bezel.position.z=.49;disp.add(bezel);
+const screenMesh=mesh(new THREE.PlaneGeometry(2.66,2.76),M.screen,[0,0,.53]);disp.add(screenMesh);
+const glass=mesh(new RoundedBoxGeometry(2.74,2.84,.07,2,.1),M.glass,[0,0,.585]);disp.add(glass);
+reg(disp,'Display Assembly','2.66″ AMOLED + tempered glass — renders reminder cards, alerts & live clock',[0,0,2.0],{shell:true});
+
+/* ============ CAMERA MODULE (top) ============ */
+const camG=new THREE.Group();camG.position.set(0,1.72,.44);
+camG.add(mesh(new RoundedBoxGeometry(1.66,.42,.2,2,.09),M.gloss,[0,0,.06]));
+camG.add(mesh(new THREE.CylinderGeometry(.17,.17,.05,28),M.steel,[-.18,0,.17],Math.PI/2));
+camG.add(mesh(new THREE.CylinderGeometry(.12,.12,.04,28),M.lens,[-.18,0,.2],Math.PI/2));
+const blueLed=mesh(new THREE.CylinderGeometry(.05,.05,.05,16),M.ledBlue,[.52,0,.17],Math.PI/2);
+camG.add(blueLed);
+reg(camG,'Camera Module','2 MP camera + activity LED — scans homework QR codes & worksheets',[0,1.7,1.3],{shell:true});
+camG.userData.action='camera';
+
+/* ============ BOTTOM FRONT ROW ============ */
+const ledG=new THREE.Group();ledG.position.set(-1.12,-1.72,.5);
+ledG.add(mesh(new THREE.CylinderGeometry(.11,.11,.04,24),M.steel,[0,0,.07],Math.PI/2));
+ledG.add(mesh(new THREE.CylinderGeometry(.065,.065,.06,20),M.ledRed,[0,0,.1],Math.PI/2));
+reg(ledG,'Alert LED','Red status LED — pulses during deadline alerts & low battery',[0,-1.1,1.2],{shell:true});
+
+const bigG=new THREE.Group();bigG.position.set(-.42,-1.72,.5);
+bigG.add(mesh(new THREE.CylinderGeometry(.27,.27,.12,32),M.absDark,[0,0,.07],Math.PI/2));
+bigG.add(mesh(new THREE.TorusGeometry(.29,.035,10,36),M.metal,[0,0,.13]));
+reg(bigG,'Action Key','Programmable tactile key — dismiss alert / cycle homework tasks',[0,-1.1,1.4],{shell:true});
+bigG.userData.action='bigbtn';
+
+const chipCv=document.createElement('canvas');chipCv.width=chipCv.height=128;
+const cc=chipCv.getContext('2d');
+cc.fillStyle='#0b0c0e';cc.fillRect(0,0,128,128);
+cc.strokeStyle='#1e242c';cc.lineWidth=2;
+[8,20,32].forEach(o=>cc.strokeRect(o,o,128-2*o,128-2*o));
+cc.fillStyle='#d9b25c';cc.font='bold 36px monospace';cc.textAlign='center';cc.fillText('888',64,64);
+cc.font='16px monospace';cc.fillStyle='#9aa3ad';cc.fillText('ESP32-S3',64,96);
+const chipTex=new THREE.CanvasTexture(chipCv);chipTex.colorSpace=THREE.SRGBColorSpace;
+const chipMat=new THREE.MeshStandardMaterial({map:chipTex,roughness:.5,metalness:.3});
+const chipG=new THREE.Group();chipG.position.set(.38,-1.72,.5);
+chipG.add(mesh(new RoundedBoxGeometry(.52,.52,.1,2,.03),M.black,[0,0,.05]));
+chipG.add(mesh(new THREE.PlaneGeometry(.44,.44),chipMat,[0,0,.102]));
+reg(chipG,'SoC Module','ESP32-S3 Wi-Fi MCU (service-accessible) — syncs homework over 2.4 GHz',[.4,-1.1,1.3],{shell:true});
+
+const spkG=new THREE.Group();spkG.position.set(1.02,-1.72,.5);
+spkG.add(mesh(new THREE.CylinderGeometry(.24,.24,.05,28),M.black,[0,0,.03],Math.PI/2));
+for(let i=0;i<6;i++){
+  const a=i/6*Math.PI*2;
+  spkG.add(mesh(new THREE.CylinderGeometry(.035,.035,.03,10),M.absDark,[Math.cos(a)*.13,Math.sin(a)*.13,.06],Math.PI/2));
+}
+reg(spkG,'Acoustic Port','Sound outlet for internal piezo sounder — sealed in silent mode',[0,-1.1,1.1],{shell:true});
+
+/* ============ SIDE CONTROLS ============ */
+function crown(y){
+  const g=new THREE.Group();g.position.set(1.6,y,.15);
+  g.add(mesh(new THREE.CylinderGeometry(.23,.23,.28,28),M.steel,[.05,0,0],0,0,Math.PI/2));
+  g.add(mesh(new THREE.TorusGeometry(.225,.025,8,28),M.metal,[.12,0,0],0,Math.PI/2));
+  g.add(mesh(new THREE.TorusGeometry(.225,.025,8,28),M.metal,[-.02,0,0],0,Math.PI/2));
+  g.add(mesh(new THREE.CylinderGeometry(.2,.2,.04,28),M.metal,[.2,0,0],0,0,Math.PI/2));
+  return g;
+}
+const crA=crown(1.05);
+reg(crA,'Scroll Crown','Rotating crown — cycles through homework task cards',[1.4,.6,0],{shell:true});
+crA.userData.action='crownA';
+const crC=crown(-.75);
+reg(crC,'Alert Key','Instant alert test key — fires deadline vibration + screen alert',[1.4,-.6,0],{shell:true});
+crC.userData.action='crownC';
+const sld=new THREE.Group();sld.position.set(1.62,.2,.12);
+sld.add(mesh(new RoundedBoxGeometry(.2,.62,.3,2,.06),M.absDark));
+sld.add(mesh(new RoundedBoxGeometry(.1,.2,.18,2,.03),M.redpl,[0,.12,.1]));
+reg(sld,'Silent Slider','Classroom silent switch — cuts sounder, keeps haptic vibration',[1.3,0,0],{shell:true});
+sld.userData.action='slider';
+
+/* ============ CORNER SCREWS ============ */
+[[1.38,1.78],[-1.38,1.78],[1.38,-1.78],[-1.38,-1.78]].forEach(p=>{
+  const g=new THREE.Group();g.position.set(p[0],p[1],.5);
+  g.add(mesh(new THREE.CylinderGeometry(.13,.13,.09,20),M.metal,[0,0,.05],Math.PI/2));
+  g.add(mesh(new THREE.BoxGeometry(.2,.05,.02),M.absDark,[0,0,.1]));
+  g.add(mesh(new THREE.BoxGeometry(.2,.05,.02),M.absDark,[0,0,.1],0,0,Math.PI/2));
+  reg(g,'Assembly Screw','M1.6 PH stainless micro-screw — clamps chassis to back cover',[Math.sign(p[0])*.9,Math.sign(p[1])*.9,1.6],{shell:true});
+});
+
+/* ============ BACK COVER ============ */
+const back=new THREE.Group();back.position.z=-.5;
+back.add(mesh(new RoundedBoxGeometry(3.06,3.16,.16,3,.2),M.abs,[0,0,-.06]));
+[[.45,.35],[-.45,.35],[.45,-.35],[-.45,-.35]].forEach(p=>
+  back.add(mesh(new THREE.CylinderGeometry(.07,.07,.05,14),M.gold,[p[0],p[1],-.16],Math.PI/2)));
+reg(back,'Back Cover','ABS back plate with 4-pin magnetic pogo charging contacts',[0,0,-2.6],{shell:true});
+
+/* ============ INTERNAL ELECTRONICS (compact, inside case) ============ */
+const pcb=new THREE.Group();pcb.position.z=-.18;
+pcb.add(mesh(new RoundedBoxGeometry(2.72,2.72,.08,2,.04),M.pcb));
+pcb.add(mesh(new RoundedBoxGeometry(.95,.95,.18,2,.03),M.steel,[.45,.75,.12]));
+pcb.add(mesh(new RoundedBoxGeometry(.46,.46,.1,2,.02),M.black,[-.85,.8,.09]));
+pcb.add(mesh(new THREE.CylinderGeometry(.06,.06,.2,12),M.gold,[.7,-.9,.1],0,0,Math.PI/2));
+[[-.3,-.5],[.1,-.6],[-1.0,-.2]].forEach(p=>
+  pcb.add(mesh(new THREE.CylinderGeometry(.07,.07,.07,12),M.copper,[p[0],p[1],.08],Math.PI/2)));
+pcb.add(mesh(new RoundedBoxGeometry(.5,.24,.12,2,.02),M.gold,[0,-1.15,.1]));
+reg(pcb,'Main PCB','Custom 4-layer board — ESP32-S3, RTC DS3231 backup, IMU & power management',[0,0,.7],{internal:true});
+
+const batt=mesh(new RoundedBoxGeometry(1.9,1.15,.3,2,.06),M.batt,[0,-.45,.12]);
+reg(batt,'Li-Po Battery','400 mAh cell — 7-day standby, pogo-pin charging',[2.0,0,.3],{internal:true});
+
+const hapt=new THREE.Group();hapt.position.set(-.95,-1.15,.12);
+hapt.add(mesh(new THREE.CylinderGeometry(.3,.3,.12,28),M.steel));
+hapt.add(mesh(new THREE.TorusGeometry(.2,.04,8,28),M.copper,[0,0,.07]));
+reg(hapt,'Haptic Motor','Coin LRA — crisp vibration pulses for reminders & deadline alerts',[1.7,1.3,.3],{internal:true});
+
+const spkInt=mesh(new RoundedBoxGeometry(.8,.6,.18,2,.04),M.black,[.95,-1.2,.05]);
+reg(spkInt,'Piezo Sounder','Internal sounder module behind the front acoustic port',[-2.0,0,.3],{internal:true});
+internalParts.forEach(o=>o.visible=false);
+
+/* ============ SILICONE STRAP (loop) ============ */
+const strapPts=[[0,1.92,.18],[0,3.05,-.5],[0,3.35,-1.9],[0,2.5,-3.2],[0,.9,-3.85],
+[0,-.9,-3.85],[0,-2.5,-3.2],[0,-3.35,-1.9],[0,-3.05,-.5],[0,-1.92,.18]].map(p=>new THREE.Vector3(...p));
+const curve=new THREE.CatmullRomCurve3(strapPts);
+function frameAt(t){
+  const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize();
+  const side=new THREE.Vector3(1,0,0);
+  const up=new THREE.Vector3().crossVectors(side,tan).normalize();
+  const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,tan,up));
+  return{p,tan,up,side,q};
+}
+const L=curve.getLength(),N=44;
+for(let i=0;i<N;i++){
+  const f=frameAt((i+.5)/N);
+  const seg=mesh(new RoundedBoxGeometry(1.76,L/N*1.35,.24,2,.09),M.rubber);
+  seg.position.copy(f.p);seg.quaternion.copy(f.q);watch.add(seg);
+}
+for(let k=0;k<5;k++){
+  const f=frameAt(.10+k*.05);
+  const hole=mesh(new THREE.CylinderGeometry(.06,.06,.34,10),M.black);
+  hole.position.copy(f.p);
+  hole.quaternion.copy(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.side,f.up,f.tan)));
+  watch.add(hole);
+}
+const keep=frameAt(.34);
+const keeper=mesh(new RoundedBoxGeometry(1.9,.24,.42,2,.06),M.absDark);
+keeper.position.copy(keep.p);keeper.quaternion.copy(keep.q);watch.add(keeper);
+const bf=frameAt(.955);
+const buckle=new THREE.Group();
+const ring=mesh(new THREE.TorusGeometry(.52,.06,10,30),M.metal);ring.scale.set(1.75,.55,1);buckle.add(ring);
+buckle.add(mesh(new THREE.CylinderGeometry(.035,.035,1.7,10),M.metal,[0,0,0],0,0,Math.PI/2));
+buckle.position.copy(bf.p).addScaledVector(bf.tan,.1);
+buckle.quaternion.copy(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(bf.side,bf.up,bf.tan)));
+watch.add(buckle);
+buckle.userData.info={name:'Buckle',desc:'Stainless pin-buckle with tapered silicone strap — quick-release spring bars'};
+watch.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+
+/* ============ UI LOGIC ============ */
+const infoEl=$('info');let infoT;
+function toast(html){infoEl.innerHTML=html;infoEl.classList.add('show');clearTimeout(infoT);infoT=setTimeout(()=>infoEl.classList.remove('show'),2800);}
+function undone(){return state.tasks.find(k=>!k.done);}
+function updateReadout(){
+  const w=$('wifiStat');w.textContent=state.online?'CONNECTED':'OFFLINE';
+  w.style.color=state.online?'':'#ff7b88';
+  const b=$('battStat');b.textContent=state.battery+'%';
+  b.style.color=state.battery<=15?'#ff7b88':'';
+  $('silentStat').textContent=state.silent?'ON · MUTED':'OFF';
+  $('hapticStat').textContent=state.vib>.25?'FIRING':'READY';
+  const u=undone();
+  $('taskStat').textContent=u?u.name:'All done ✓';
+  $('dueStat').textContent=u?(u.due+' · '+u.time):'—';
+}
+const ui={};['bFront','bIso','bSide','bRear','bExplode','bXray','bSpin','bAlert','bDone','bSilent','bSync','bLow','bReset'].forEach(id=>ui[id]=$(id));
+function setActive(id,on=true){ui[id].classList.toggle('active',on);}
+const VIEWS={bFront:[0,.3,11],bIso:[5.8,3,10.2],bSide:[11,.8,.8],bRear:[.5,1,-11]};
+let camAnim=null,spinOn=false,xray=false;
+function flyTo(v){camAnim={t:0,p0:camera.position.clone(),p1:new THREE.Vector3(...v),t0:controls.target.clone(),t1:new THREE.Vector3(0,-.1,0)};}
+Object.keys(VIEWS).forEach(id=>ui[id].onclick=()=>{Object.keys(VIEWS).forEach(k=>setActive(k,k===id));flyTo(VIEWS[id]);});
+function setXray(on){
+  xray=on;
+  shellList.forEach(m=>{m.material=on?ghost:m.userData.solidMat;m.castShadow=!on;});
+}
+ui.bExplode.onclick=()=>{
+  const on=!ui.bExplode.classList.contains('active');setActive('bExplode',on);
+  if(on){setActive('bXray',false);setXray(false);}
+  toast(on?'<b>EXPLODED SERVICE VIEW</b><br>All modules separated along assembly axes':'<b>ASSEMBLY RESTORED</b><br>Enclosure re-joined');
+};
+ui.bXray.onclick=()=>{
+  const on=!ui.bXray.classList.contains('active');setActive('bXray',on);setXray(on);
+  if(on)setActive('bExplode',false);
+  toast(on?'<b>X-RAY MODE</b><br>PCB, battery, haptic LRA & sounder visible through shell':'<b>X-RAY OFF</b>');
+};
+ui.bSpin.onclick=()=>{spinOn=!spinOn;setActive('bSpin',spinOn);};
+function triggerAlert(){
+  if(state.alerting)return;
+  const idx=state.tasks.findIndex(k=>!k.done);
+  if(idx<0){toast('All homework complete — nothing to alert');return;}
+  state.taskIdx=idx;state.alerting=true;state.alertT=14;setActive('bAlert',true);
+  updateReadout();
+  toast('<b>⚠ DEADLINE ALERT FIRED</b><br>'+state.tasks[idx].name+' — vibration pulse + LED + full-screen alert');
+}
+function dismissAlert(auto){
+  state.alerting=false;setActive('bAlert',false);
+  toast(auto?'<b>ALERT EXPIRED</b><br>Reminder snoozed 10 minutes':'<b>ALERT DISMISSED</b><br>Snoozed 10 min — will re-notify at deadline');
+}
+function markDone(){
+  const tk=state.tasks[state.taskIdx];
+  if(!tk||tk.done){toast('Nothing pending — homework up to date');return;}
+  tk.done=true;state.alerting=false;setActive('bAlert',false);
+  const nxt=state.tasks.findIndex(k=>!k.done);
+  if(nxt>=0){state.taskIdx=nxt;toast('<b>✓ TASK COMPLETE</b><br>Next up: '+state.tasks[nxt].name);}
+  else toast('<b>✓ ALL TASKS COMPLETE</b><br>Reminder streak +1 — great job!');
+  updateReadout();
+}
+function toggleSilent(){
+  state.silent=!state.silent;setActive('bSilent',state.silent);updateReadout();
+  toast(state.silent?'<b>SILENT CLASSROOM MODE</b><br>Sounder muted — haptic vibration stays ON':'<b>SOUND ON</b><br>Reminder chimes re-enabled');
+}
+function startSync(){
+  if(state.syncing)return;
+  state.syncing=true;state.syncP=0;
+  toast('<b>WI-FI SYNC</b><br>ESP32-S3 connecting to class server…');
+}
+function cycleTask(){
+  const n=state.tasks.length;
+  for(let i=0;i<n;i++){
+    const j=(state.taskIdx+i)%n;
+    if(!state.tasks[j].done){
+      state.taskIdx=j;updateReadout();
+      toast('<b>TASK '+(j+1)+' / '+n+'</b><br>'+state.tasks[j].name+' — due '+state.tasks[j].due+' '+state.tasks[j].time);
+      return;
+    }
+  }
+  toast('All tasks complete ✓');
+}
+ui.bAlert.onclick=triggerAlert;
+ui.bDone.onclick=markDone;
+ui.bSilent.onclick=toggleSilent;
+ui.bSync.onclick=startSync;
+ui.bLow.onclick=()=>{
+  state.battery=state.battery>15?12:85;
+  setActive('bLow',state.battery<=15);updateReadout();
+  toast(state.battery<=15?'<b>LOW BATTERY</b><br>12% — RTC DS3231 keeps offline reminders alive':'<b>BATTERY RESTORED</b><br>85% — normal operation');
+};
+ui.bReset.onclick=()=>{
+  setActive('bExplode',false);setActive('bXray',false);setXray(false);
+  spinOn=false;setActive('bSpin',false);
+  state.silent=false;setActive('bSilent',false);
+  state.battery=85;setActive('bLow',false);state.online=true;
+  flyTo(VIEWS.bIso);updateReadout();toast('<b>SYSTEM NORMALIZED</b>');
+};
+$('fSave').onclick=()=>{
+  const tk=state.tasks[state.taskIdx];
+  tk.name=$('fTask').value||'Homework Task';
+  tk.due=$('fDue').value;
+  const v=$('fTime').value||'18:00';
+  let[h,m]=v.split(':').map(Number);
+  const ap=h>=12?'PM':'AM';h=h%12||12;
+  tk.time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+ap;
+  tk.pri=$('fPri').value;tk.done=false;
+  startSync();
+  toast('<b>TASK UPDATED</b><br>'+tk.name+' — syncing via Wi-Fi…');
+};
+
+/* ============ RAYCAST PICKING ============ */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let pd=null;
+addEventListener('pointerdown',e=>pd={x:e.clientX,y:e.clientY});
+addEventListener('pointerup',e=>{
+  if(!pd)return;
+  const moved=Math.hypot(e.clientX-pd.x,e.clientY-pd.y);pd=null;
+  if(moved>7)return;
+  ptr.x=(e.clientX/innerWidth)*2-1;ptr.y=-(e.clientY/innerHeight)*2+1;
+  ray.setFromCamera(ptr,camera);
+  const hits=ray.intersectObjects(watch.children,true);
+  for(const h of hits){
+    let o=h.object;
+    while(o&&!o.userData.info)o=o.parent;
+    if(o){handlePick(o);break;}
+  }
+});
+let press=0,crownSpin=0;
+function handlePick(o){
+  state.vib=Math.max(state.vib,.7);
+  const a=o.userData.action;
+  if(a==='bigbtn'){press=1;if(state.alerting)dismissAlert();else cycleTask();return;}
+  if(o===disp){if(state.alerting)dismissAlert();else cycleTask();return;}
+  if(a==='crownA'){crownSpin=1;cycleTask();return;}
+  if(a==='crownC'){crownSpin=1;triggerAlert();return;}
+  if(a==='slider'){toggleSilent();return;}
+  if(a==='camera'){state.flash=1;toast('<b>CAMERA CAPTURE</b><br>Homework QR scanned — worksheet attached to task');return;}
+  toast('<b>'+o.userData.info.name+'</b><br>'+o.userData.info.desc);
+}
+
+/* ============ ANIMATION LOOP ============ */
+const clock=new THREE.Clock();
+let ex=0,uiT=1;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05),T=clock.elapsedTime;
+  controls.update();
+  const target=ui.bExplode.classList.contains('active')?1:0;
+  ex+=(target-ex)*Math.min(1,dt*3.2);
+  const e=ex*ex*(3-2*ex);
+  parts.forEach(p=>p.position.copy(p.userData.base).addScaledVector(p.userData.exp,e));
+  internalParts.forEach(o=>o.visible=(e>.03)||xray);
+  if(spinOn)watch.rotation.y+=dt*.85;
+  else watch.rotation.y+=(-.42-watch.rotation.y)*Math.min(1,dt*2.2);
+  state.vib=Math.max(state.alerting?1:0,state.vib-dt*1.4);
+  press=Math.max(0,press-dt*4);crownSpin=Math.max(0,crownSpin-dt*2);
+  crA.rotation.x+=crownSpin*dt*14;
+  bigG.position.z-=.06*press;
+  sld.position.y+=((sld.userData.base.y+(state.silent?-.14:.14))-sld.position.y)*Math.min(1,dt*10);
+  watch.position.set(Math.sin(T*88)*.045*state.vib,Math.sin(T*.7)*.05,Math.cos(T*77)*.04*state.vib);
+  watch.rotation.z=Math.sin(T*83)*.012*state.vib;
+  M.ledRed.emissiveIntensity=state.alerting?(1.2+Math.sin(T*10)*1.2):(state.battery<=15?(Math.sin(T*3)>0?1.2:.15):.25);
+  M.ledBlue.emissiveIntensity=1.1+Math.sin(T*2.4)*.4+state.flash*4;
+  state.flash=Math.max(0,state.flash-dt*2);
+  if(state.alerting){state.alertT-=dt;if(state.alertT<=0)dismissAlert(true);}
+  if(state.syncing){
+    state.syncP+=dt/2.2;
+    if(state.syncP>=1){
+      state.syncing=false;state.syncP=0;state.online=true;
+      state.battery=Math.max(5,state.battery-1);updateReadout();
+      toast('<b>SYNC COMPLETE ✓</b><br>Homework list synced over Wi-Fi');
+    }
+  }
+  if(camAnim){
+    camAnim.t=Math.min(1,camAnim.t+dt/.9);
+    const k=camAnim.t<.5?4*camAnim.t**3:1-Math.pow(-2*camAnim.t+2,3)/2;
+    camera.position.lerpVectors(camAnim.p0,camAnim.p1,k);
+    controls.target.lerpVectors(camAnim.t0,camAnim.t1,k);
+    if(camAnim.t>=1)camAnim=null;
+  }
+  uiT+=dt;
+  const iv=(state.alerting||state.syncing||state.battery<=15)?.12:.5;
+  if(uiT>iv){uiT=0;drawScreen();}
+  renderer.render(scene,camera);
+}
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+drawScreen();updateReadout();animate();
+</script>
+</body>
+</html>
